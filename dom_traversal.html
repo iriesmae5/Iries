@@ -1,0 +1,237 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive DOM Traversal</title>
+    <style>
+        :root {
+            --grandparent-color: #EEBBEF;
+            --parent-color: #E5C395;
+            --child-color: #C7BAF4;
+            --highlight-color: #7DD05A;
+            --text-light: #ecf0f1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+
+        /* --- Profile Header Style --- */
+        .profile-header {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            border-left: 5px solid var(--grandparent-color);
+        }
+
+        .profile-header h2 { margin-top: 0; color: var(--grandparent-color); }
+        .profile-header p { margin: 5px 0; font-size: 0.9rem; }
+
+        /* --- Controls Style --- */
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: var(--parent-color);
+            color: white;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover { background-color: #C88F35; }
+        button.danger { background-color: #762C24; }
+        button.danger:hover { background-color: #c0392b; }
+
+        /* --- DOM Hierarchy Style --- */
+        .node {
+            padding: 20px;
+            margin: 10px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: var(--text-light);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .grandparent { background-color: var(--grandparent-color); min-height: 200px; }
+        .parent { background-color: var(--parent-color); margin-left: 30px; }
+        .child { background-color: var(--child-color); margin-left: 30px; }
+
+        /* Highlight Class */
+        .highlight {
+            border: 2px solid white;
+            background-color: var(--highlight-color) !important;
+            color: #000 !important;
+            transform: scale(1.01);
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+        }
+
+        .node-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            pointer-events: none; /* Allows click to pass through to the div */
+        }
+    </style>
+</head>
+<body>
+
+    <header class="profile-header">
+        <h2>Student Profile</h2>
+        <p><strong>Name:</strong> [Iries Mae C. Buendia ]</p>
+        <p><strong>Sex:</strong> [ Female]</p>
+        <p><strong>Address:</strong> [Balaynan Goa, Camarines Sur ]</p>
+        <p><strong>Course & Year:</strong> [BSIT, 2 D]</p>
+        <p><strong>School:</strong> [Partido State University]</p>
+        <p><strong>Semester/AY:</strong> [2nd Semester 2025-2026 ]</p>
+        <p><strong>Subject:</strong> [PF2 - Event Driven Programming]</p>
+        <p><strong>Instructor:</strong> [Arjay F. Abio ]</p>
+    </header>
+
+    <div class="controls">
+        <button onclick="traverseDown()">Traverse Down</button>
+        <button onclick="traverseUp()">Traverse Up</button>
+        <button onclick="traverseNext()">Next Sibling</button>
+        <button onclick="traversePrev()">Prev Sibling</button>
+        <button onclick="addChild()">Add Child</button>
+        <button class="danger" onclick="deleteNode()">Delete Selected</button>
+    </div>
+
+    <div id="tree-container">
+        <div class="node grandparent" id="gp-1">
+            <span class="node-label">Grandparent</span>
+            
+            <div class="node parent">
+                <span class="node-label">Parent 1</span>
+                <div class="node child"><span class="node-label">Child 1.1</span></div>
+                <div class="node child"><span class="node-label">Child 1.2</span></div>
+            </div>
+
+            <div class="node parent">
+                <span class="node-label">Parent 2</span>
+                <div class="node child"><span class="node-label">Child 2.1</span></div>
+                <div class="node child"><span class="node-label">Child 2.2</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedNode = null;
+
+        // --- Selection Logic ---
+        // Using Event Delegation to handle clicks even on dynamically added nodes
+        document.getElementById('tree-container').addEventListener('click', function(e) {
+            const target = e.target.closest('.node');
+            if (target) {
+                e.stopPropagation(); // Prevents parent nodes from being selected when child is clicked
+                selectElement(target);
+            }
+        });
+
+        function selectElement(element) {
+            // Remove highlight from previous
+            if (selectedNode) {
+                selectedNode.classList.remove('highlight');
+            }
+            // Set new selected node
+            selectedNode = element;
+            selectedNode.classList.add('highlight');
+        }
+
+        // --- Traversal Logic ---
+
+        function traverseDown() {
+            if (!selectedNode) return alert("Please select a node first.");
+            // Find the first child that has the class 'node'
+            const firstChild = selectedNode.querySelector('.node');
+            if (firstChild) selectElement(firstChild);
+        }
+
+        function traverseUp() {
+            if (!selectedNode) return alert("Please select a node first.");
+            const parent = selectedNode.parentElement;
+            if (parent && parent.classList.contains('node')) {
+                selectElement(parent);
+            }
+        }
+
+        function traverseNext() {
+            if (!selectedNode) return alert("Please select a node first.");
+            const next = selectedNode.nextElementSibling;
+            if (next && next.classList.contains('node')) {
+                selectElement(next);
+            }
+        }
+
+        function traversePrev() {
+            if (!selectedNode) return alert("Please select a node first.");
+            const prev = selectedNode.previousElementSibling;
+            if (prev && prev.classList.contains('node')) {
+                selectElement(prev);
+            }
+        }
+
+        // --- Manipulation Logic ---
+
+        function addChild() {
+            if (!selectedNode) return alert("Please select a node first.");
+
+            if (selectedNode.classList.contains('grandparent')) {
+                // Logic: Add a parent with two children
+                const newParent = document.createElement('div');
+                newParent.className = 'node parent';
+                newParent.innerHTML = `<span class="node-label">New Parent</span>
+                                       <div class="node child"><span class="node-label">Child A</span></div>
+                                       <div class="node child"><span class="node-label">Child B</span></div>`;
+                selectedNode.appendChild(newParent);
+            } 
+            else if (selectedNode.classList.contains('parent')) {
+                // Logic: Add a single child
+                const newChild = document.createElement('div');
+                newChild.className = 'node child';
+                newChild.innerHTML = `<span class="node-label">New Child</span>`;
+                selectedNode.appendChild(newChild);
+            } 
+            else if (selectedNode.classList.contains('child')) {
+                alert("Cannot add children to a child node.");
+            }
+        }
+
+        function deleteNode() {
+            if (!selectedNode) return alert("Please select a node first.");
+            
+            if (selectedNode.classList.contains('grandparent')) {
+                alert("The Grandparent node cannot be deleted.");
+            } else {
+                const nodeToRemove = selectedNode;
+                selectedNode = null; // Clear selection variable
+                nodeToRemove.remove();
+            }
+        }
+    </script>
+</body>
+</html>
